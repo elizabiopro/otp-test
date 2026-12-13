@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/sess_:sessionId",
+      "destination": "/"
+    }
+  ]
+}
