@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AuthLab – OTP Login Demo</title>
+<style>
+:root{
+  --bg:#0a1128; --bg2:#0e1a3a; --card:rgba(255,255,255,.055); --line:rgba(255,255,255,.12);
+  --text:#e8eefc; --muted:#8fa0c4; --green:#34e0a1; --blue:#4da3ff; --red:#ff6b7a; --amber:#ffc857;
+  --font:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"SF Mono",Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{
+  font-family:var(--font);color:var(--text);line-height:1.5;
+  background:
+    radial-gradient(900px 500px at 12% -10%,rgba(77,163,255,.22),transparent 60%),
+    radial-gradient(700px 450px at 95% 10%,rgba(52,224,161,.14),transparent 60%),
+    linear-gradient(180deg,var(--bg),var(--bg2));
+  background-attachment:fixed;
+}
+.wrap{max-width:1040px;margin:0 auto;padding:20px 18px 48px}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0 18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.2rem;letter-spacing:.2px}
+.logo{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;
+  background:linear-gradient(135deg,var(--blue),var(--green));color:#06122b}
+.pill{font-size:.78rem;padding:5px 12px;border-radius:999px;border:1px solid var(--line);color:var(--muted);background:var(--card)}
+.banner{display:flex;gap:10px;align-items:flex-start;padding:12px 16px;border-radius:14px;margin-bottom:20px;
+  background:rgba(255,200,87,.09);border:1px solid rgba(255,200,87,.35);color:#ffe3a3;font-size:.92rem}
+.banner b{color:var(--amber)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:26px;
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 20px 50px rgba(0,0,0,.28)}
+h1{font-size:1.65rem;margin:0 0 6px;letter-spacing:-.3px}
+h2{font-size:1.1rem;margin:0 0 14px}
+p.sub{color:var(--muted);margin:0 0 20px}
+label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:6px}
+input[type=email]{width:100%;padding:13px 14px;border-radius:12px;border:1px solid var(--line);
+  background:rgba(5,10,28,.55);color:var(--text);font:inherit;outline:none;transition:border-color .2s,box-shadow .2s}
+input[type=email]:focus,.otp input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(77,163,255,.25)}
+button{font:inherit;cursor:pointer;border-radius:12px;padding:12px 18px;border:1px solid var(--line);
+  background:var(--card);color:var(--text);transition:transform .15s,filter .2s,background .2s}
+button:hover{filter:brightness(1.15)} button:active{transform:translateY(1px)}
+button:focus-visible,summary:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+button.primary{background:linear-gradient(135deg,var(--blue),var(--green));color:#05122b;font-weight:700;border:0;width:100%;margin-top:14px}
+.row{display:flex;gap:10px;margin-top:10px}.row button{flex:1}
+.err{color:var(--red);font-size:.88rem;min-height:1.3em;margin-top:8px}
+.ok{color:var(--green)}
+.screen{display:none}.screen.active{display:block;animation:in .35s ease}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media(max-width:820px){.grid{grid-template-columns:1fr}.card{padding:20px}}
+.otp{display:flex;gap:12px;justify-content:center;margin:8px 0 4px}
+.otp input{width:62px;height:70px;text-align:center;font-size:1.9rem;font-family:var(--mono);border-radius:14px;
+  border:1px solid var(--line);background:rgba(5,10,28,.55);color:var(--text);outline:none;transition:border-color .2s,box-shadow .2s}
+.otp.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.timer{display:flex;justify-content:space-between;font-size:.85rem;color:var(--muted);margin-top:14px}
+.bar{height:5px;border-radius:5px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--green),var(--blue));transition:width 1s linear}
+.inbox{padding:0;overflow:hidden}
+.inbox .bh{display:flex;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line);font-size:.85rem;color:var(--muted)}
+.mail{padding:18px}
+.mail .meta{font-size:.8rem;color:var(--muted);margin-bottom:10px}
+.mail .code{font-family:var(--mono);font-size:2rem;letter-spacing:.35em;color:var(--green);
+  background:rgba(52,224,161,.08);border:1px dashed rgba(52,224,161,.4);border-radius:12px;padding:12px;text-align:center;margin:12px 0}
+.empty{padding:34px 18px;text-align:center;color:var(--muted)}
+.dash{text-align:center;padding:10px 0 4px}
+.check{width:64px;height:64px;border-radius:50%;margin:0 auto 14px;display:grid;place-items:center;font-size:1.9rem;
+  color:#05122b;background:linear-gradient(135deg,var(--green),var(--blue));animation:pop .5s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{from{transform:scale(.4);opacity:0}}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:8px 18px;text-align:left;max-width:380px;margin:18px auto;font-size:.95rem}
+.kv span:nth-child(odd){color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:.92rem}
+th,td{text-align:left;padding:11px 8px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:600;font-size:.82rem}
+.st{display:inline-flex;align-items:center;gap:7px;font-weight:600}
+.st::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.bad{color:var(--red)}.good{color:var(--green)}
+.warn{margin-top:16px;padding:12px 14px;border-radius:12px;background:rgba(255,107,122,.1);border:1px solid rgba(255,107,122,.4);color:#ffb3bb;font-weight:600;font-size:.9rem}
+details{margin-top:20px}
+summary{cursor:pointer;font-weight:600;padding:4px 0;list-style:none;display:flex;align-items:center;gap:8px}
+summary::before{content:"▸";transition:transform .2s;color:var(--blue)}
+details[open] summary::before{transform:rotate(90deg)}
+.dev h3{font-size:.98rem;margin:18px 0 6px;color:var(--blue)}
+.dev p,.dev li{color:#c3cfea;font-size:.92rem;margin:4px 0}
+.dev code,.dev pre{font-family:var(--mono);font-size:.82rem;background:rgba(5,10,28,.6);border:1px solid var(--line);border-radius:8px}
+.dev code{padding:1px 6px}.dev pre{padding:12px;overflow-x:auto;color:#bfe9d8}
+footer{margin-top:26px;text-align:center;color:var(--muted);font-size:.8rem}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><span class="logo" aria-hidden="true">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>
+    </span>AuthLab</div>
+    <span class="pill">Local educational security lab</span>
+  </header>
+
+  <div class="banner" role="note"><span aria-hidden="true">⚠</span>
+    <div><b>Intentionally vulnerable.</b> This lab runs entirely in your browser. No emails are sent, no network requests are made, and no real accounts exist. Never copy this design into production.</div></div>
+
+  <!-- Screen A: Login -->
+  <section id="login" class="screen active">
+    <div class="card" style="max-width:460px;margin:0 auto">
+      <h1>Sign in to AuthLab</h1>
+      <p class="sub">Enter any email address. We’ll show a one-time code in the simulated inbox.</p>
+      <label for="email">Email address</label>
+      <input id="email" type="email" placeholder="you@example.com" autocomplete="off">
+      <div class="err" id="emailErr" role="alert"></div>
+      <button class="primary" id="sendBtn">Send OTP</button>
+    </div>
+  </section>
+
+  <!-- Screen B: Verify -->
+  <section id="verify" class="screen">
+    <div class="grid">
+      <div class="card">
+        <h1>Enter your code</h1>
+        <p class="sub">We sent a 4-digit code to <b id="vEmail"></b>.</p>
+        <div class="otp" id="otpBoxes">
+          <input inputmode="numeric" maxlength="1" aria-label="Digit 1">
+          <input inputmode="numeric" maxlength="1" aria-label="Digit 2">
+          <input inputmode="numeric" maxlength="1" aria-label="Digit 3">
+          <input inputmode="numeric" maxlength="1" aria-label="Digit 4">
+        </div>
+        <div class="err" id="otpErr" role="alert"></div>
+        <div class="timer"><span>Code expires in <b id="left">--</b></span><span id="expState"></span></div>
+        <div class="bar"><i id="barFill"></i></div>
+        <button class="primary" id="verifyBtn">Verify OTP</button>
+        <div class="row"><button id="resendBtn">Resend OTP</button><button id="backBtn">Change email</button></div>
+      </div>
+
+      <div class="card inbox">
+        <div class="bh"><span>📥 Simulated inbox</span><span>No real email is sent</span></div>
+        <div id="inboxBody"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Screen C + D: Dashboard and analysis -->
+  <section id="dash" class="screen">
+    <div class="grid">
+      <div class="card dash">
+        <div class="check" aria-hidden="true">✓</div>
+        <h1>Login successful</h1>
+        <p class="sub">You’re signed in to the demo dashboard.</p>
+        <div class="kv">
+          <span>Logged in as</span><b id="dEmail"></b>
+          <span>Auth status</span><b class="ok">Authenticated (demo)</b>
+          <span>Method</span><span>Email OTP, client-side</span>
+        </div>
+        <button id="logoutBtn" style="min-width:160px">Log out</button>
+      </div>
+
+      <div class="card">
+        <h2>Security analysis</h2>
+        <table>
+          <thead><tr><th>Security control</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td>OTP rate limiting</td><td><span class="st bad">Missing</span></td></tr>
+            <tr><td>Maximum attempts</td><td><span class="st bad">Missing</span></td></tr>
+            <tr><td>Account lockout</td><td><span class="st bad">Disabled</span></td></tr>
+            <tr><td>CAPTCHA</td><td><span class="st bad">Missing</span></td></tr>
+            <tr><td>OTP expiration</td><td><span class="st good">Enabled</span></td></tr>
+            <tr><td>OTP reuse prevention</td><td><span class="st good">Implemented</span></td></tr>
+          </tbody>
+        </table>
+        <div class="warn">VULNERABLE LAB: OTP verification has no attempt restrictions.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Developer information -->
+  <details class="card dev" id="devInfo">
+    <summary>Developer information: how this lab works</summary>
+
+    <h3>Where the OTP is generated</h3>
+    <p>In the <code>generateOtp()</code> function in this file’s script. It builds a 4-digit string with <code>crypto.getRandomValues</code> and stores it in the in-memory <code>session</code> object. The browser, not a server, owns the secret.</p>
+
+    <h3>Where the OTP is verified</h3>
+    <p>In <code>verifyOtp()</code>. It compares the typed digits with <code>session.otp</code> and checks <code>session.expiresAt</code>. A wrong guess only shows an error. Nothing counts, delays or blocks the next guess.</p>
+
+    <h3>Why missing rate limiting is dangerous</h3>
+    <p>A 4-digit code has only 10,000 possible values. When the server accepts unlimited guesses, the code’s secrecy depends only on how quickly guesses can be sent. Expiry alone is not a defense if the window allows enough guesses.</p>
+
+    <h3>What an attacker could theoretically exploit</h3>
+    <ul>
+      <li>Repeated guessing of the code for a victim’s email until one guess is accepted, giving account takeover.</li>
+      <li>Reading the secret directly: in this lab the OTP lives in page memory, so anyone with DevTools can inspect it. Client-side verification can never be trusted.</li>
+      <li>Guessing from many sources, which defeats naive per-IP rules when no per-account limit exists.</li>
+    </ul>
+
+    <h3>How a production app should do it</h3>
+    <ul>
+      <li>Generate and verify the OTP on the server. Store only a hash, never send it back to the client.</li>
+      <li>Allow a small number of attempts per code (for example 3 to 5), then invalidate the code and require a new one.</li>
+      <li>Rate limit per account <i>and</i> per IP, with increasing delays and temporary lockout after repeated failures.</li>
+      <li>Use 6 or more digits, short expiry, single use, and a cap on how many codes can be requested per hour.</li>
+      <li>Add CAPTCHA or other challenges after suspicious activity, log failures, and alert the account owner.</li>
+    </ul>
+<pre>// Server-side sketch (pseudocode)
+POST /verify-otp
+  record = otpStore.get(email)
+  if (!record || record.expired)       return 401
+  if (record.attempts >= 5)            { otpStore.delete(email); return 429 }
+  record.attempts += 1
+  if (!timingSafeEqual(hash(code), record.hash)) return 401
+  otpStore.delete(email)               // single use
+  return 200 + session</pre>
+  </details>
+
+  <footer>AuthLab is a local educational security lab. Nothing here is sent anywhere.</footer>
+</div>
+
+<script>
+/* ---------- State (all in memory; nothing leaves the browser) ---------- */
+const OTP_TTL_SECONDS = 120;
+const session = { email:null, otp:null, expiresAt:0, used:false };
+let tick = null;
+
+const $ = id => document.getElementById(id);
+const boxes = [...document.querySelectorAll('#otpBoxes input')];
+
+function show(id){
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id));
+}
+
+/* ---------- OTP GENERATION happens here (client-side, insecure by design) ---------- */
+function generateOtp(){
+  const n = crypto.getRandomValues(new Uint32Array(1))[0] % 10000;
+  return String(n).padStart(4,'0');
+}
+
+function issueOtp(){
+  session.otp = generateOtp();
+  session.expiresAt = Date.now() + OTP_TTL_SECONDS * 1000;
+  session.used = false;
+  renderInbox();
+  startTimer();
+  clearBoxes();
+  $('otpErr').textContent = '';
+}
+
+function renderInbox(){
+  const t = new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+  $('inboxBody').innerHTML =
+    '<div class="mail">' +
+      '<div class="meta">From: no-reply@authlab.local<br>To: <span id="mTo"></span><br>Received: ' + t + '</div>' +
+      '<b>Your AuthLab verification code</b>' +
+      '<div class="code" id="mCode"></div>' +
+      '<div class="meta">This code expires in 2 minutes. This is a simulated message.</div>' +
+    '</div>';
+  $('mTo').textContent = session.email;
+  $('mCode').textContent = session.otp;
+}
+
+/* ---------- Validity timer ---------- */
+function startTimer(){
+  clearInterval(tick);
+  const update = () => {
+    const ms = session.expiresAt - Date.now();
+    const s = Math.max(0, Math.ceil(ms / 1000));
+    $('left').textContent = Math.floor(s/60) + ':' + String(s%60).padStart(2,'0');
+    $('barFill').style.width = (100 * s / OTP_TTL_SECONDS) + '%';
+    $('expState').textContent = s === 0 ? 'Expired. Resend a new code.' : '';
+    $('expState').className = s === 0 ? 'bad' : '';
+    if (s === 0) clearInterval(tick);
+  };
+  update();
+  tick = setInterval(update, 1000);
+}
+
+/* ---------- Login screen ---------- */
+function sendOtp(){
+  const email = $('email').value.trim();
+  const valid = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
+  if (!valid){ $('emailErr').textContent = 'Enter a valid email address, like name@example.com.'; return; }
+  $('emailErr').textContent = '';
+  session.email = email;
+  $('vEmail').textContent = email;
+  issueOtp();
+  show('verify');
+  boxes[0].focus();
+}
+
+/* ---------- OTP VERIFICATION happens here (client-side) ----------
+   VULNERABLE BY DESIGN: no attempt counter, no delay, no lockout,
+   no CAPTCHA. Every wrong guess just shows an error and nothing else. */
+function verifyOtp(){
+  const entered = boxes.map(b => b.value).join('');
+  if (entered.length < 4){ fail('Enter all 4 digits of the code.'); return; }
+  if (Date.now() > session.expiresAt){ fail('This code has expired. Select Resend OTP to get a new one.'); return; }
+  if (session.used){ fail('This code was already used. Select Resend OTP to get a new one.'); return; }
+  if (entered !== session.otp){ fail('Incorrect code. Check the inbox and try again.'); return; }
+
+  session.used = true;      // reuse prevention: a code works once
+  clearInterval(tick);
+  $('dEmail').textContent = session.email;
+  show('dash');
+}
+
+function fail(msg){
+  $('otpErr').textContent = msg;
+  const el = $('otpBoxes'); el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
+  boxes.forEach(b => b.value = '');
+  boxes[0].focus();
+}
+
+function clearBoxes(){ boxes.forEach(b => b.value = ''); }
+
+/* ---------- OTP box behavior: auto-focus, backspace, paste ---------- */
+boxes.forEach((box, i) => {
+  box.addEventListener('input', () => {
+    box.value = box.value.replace(/\D/g,'').slice(-1);
+    if (box.value && i < boxes.length - 1) boxes[i+1].focus();
+  });
+  box.addEventListener('keydown', e => {
+    if (e.key === 'Backspace' && !box.value && i > 0){ boxes[i-1].focus(); boxes[i-1].value = ''; }
+    if (e.key === 'ArrowLeft' && i > 0) boxes[i-1].focus();
+    if (e.key === 'ArrowRight' && i < boxes.length - 1) boxes[i+1].focus();
+    if (e.key === 'Enter') verifyOtp();
+  });
+  box.addEventListener('paste', e => {
+    e.preventDefault();
+    const digits = (e.clipboardData.getData('text') || '').replace(/\D/g,'').slice(0,4);
+    digits.split('').forEach((d, k) => boxes[k].value = d);
+    boxes[Math.min(digits.length, 3)].focus();
+  });
+  box.addEventListener('focus', () => box.select());
+});
+
+/* ---------- Wiring ---------- */
+$('sendBtn').addEventListener('click', sendOtp);
+$('email').addEventListener('keydown', e => { if (e.key === 'Enter') sendOtp(); });
+$('verifyBtn').addEventListener('click', verifyOtp);
+$('resendBtn').addEventListener('click', () => { issueOtp(); boxes[0].focus(); });
+$('backBtn').addEventListener('click', () => { clearInterval(tick); show('login'); $('email').focus(); });
+$('logoutBtn').addEventListener('click', () => {
+  Object.assign(session, { email:null, otp:null, expiresAt:0, used:false });
+  $('email').value = ''; clearBoxes(); show('login');
+});
+</script>
+</body>
+</html>
