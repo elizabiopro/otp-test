@@ -1,279 +1,436 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AuthLab – OTP Login Demo</title>
+<title>AuthLab - OTP Login Demo</title>
 <style>
-:root{
-  --espresso:#1a110c; --roast:#2b1b13; --crema:#f4e7d4; --foam:#fff7ea; --caramel:#d9a066; --latte:#b98a5e;
-  --sage:#9cc79a; --rust:#f08a73; --line:rgba(244,231,212,.16); --muted:#c2ab90;
-  --serif:Georgia,"Iowan Old Style","Palatino Linotype",serif;
-  --sans:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
-  --mono:ui-monospace,Consolas,monospace;
+:root {
+  --espresso:#1a110c;
+  --crema:#f4e7d4;
+  --foam:#fff7ea;
+  --caramel:#d9a066;
+  --sage:#9cc79a;
+  --rust:#f08a73;
+  --muted:#c2ab90;
+  --line:rgba(244,231,212,.16);
 }
 *{box-sizing:border-box}
-html,body{margin:0;min-height:100%}
-body{font-family:var(--sans);color:var(--crema);line-height:1.55;
-  background:radial-gradient(800px 500px at 85% 0%,rgba(217,160,102,.18),transparent 60%),
-             radial-gradient(700px 500px at 0% 100%,rgba(185,138,94,.12),transparent 60%),var(--espresso);
-  background-attachment:fixed}
-.wrap{max-width:1100px;margin:0 auto;padding:0 22px 48px}
-nav{display:flex;align-items:center;justify-content:space-between;padding:22px 0}
-.brand{font-family:var(--serif);font-size:1.6rem;color:var(--foam);display:flex;align-items:center;gap:10px}
-.brand svg{color:var(--caramel)}
-.links{display:flex;gap:26px;color:var(--muted);font-size:.95rem}
-.hours{font-size:.88rem;color:var(--muted)}
-@media(max-width:760px){.links{display:none}}
-.screen{display:none}.screen.active{display:block;animation:in .35s ease}
-@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-.split{display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:center;padding:28px 0}
-@media(max-width:860px){.split{grid-template-columns:1fr;gap:28px}.hero{text-align:center}.cup{margin:0 auto}}
-.hero h1{font-family:var(--serif);font-weight:400;font-size:clamp(2.4rem,6vw,4rem);line-height:1.05;margin:0 0 16px;color:var(--foam);letter-spacing:-.5px}
-.hero p{color:var(--muted);max-width:44ch;margin:0 0 24px;font-size:1.05rem}
-@media(max-width:860px){.hero p{margin-left:auto;margin-right:auto}}
-.cup{width:210px;height:190px;display:block}
-.steam path{stroke:var(--caramel);stroke-width:3;fill:none;stroke-linecap:round;opacity:0;animation:steam 3.2s ease-in-out infinite}
-.steam path:nth-child(2){animation-delay:.9s}.steam path:nth-child(3){animation-delay:1.8s}
-@keyframes steam{0%{opacity:0;transform:translateY(10px)}40%{opacity:.8}100%{opacity:0;transform:translateY(-12px)}}
-.card{background:rgba(244,231,212,.07);border:1px solid var(--line);border-radius:24px;padding:30px;
-  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 24px 60px rgba(0,0,0,.4)}
-.card h2{font-family:var(--serif);font-weight:400;font-size:1.7rem;margin:0 0 6px;color:var(--foam)}
-.sub{color:var(--muted);margin:0 0 20px;font-size:.95rem}
-label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:6px}
-input[type=email]{width:100%;padding:14px 15px;border-radius:14px;border:1px solid var(--line);background:rgba(26,17,12,.7);
-  color:var(--foam);font:inherit;outline:none;transition:border-color .2s,box-shadow .2s}
-input[type=email]:focus,.otp input:focus{border-color:var(--caramel);box-shadow:0 0 0 3px rgba(217,160,102,.28)}
-button{font:inherit;cursor:pointer;border-radius:14px;padding:12px 18px;border:1px solid var(--line);background:transparent;color:var(--crema);transition:transform .15s,filter .2s}
-button:hover{filter:brightness(1.2)}button:active{transform:translateY(1px)}
-button:focus-visible{outline:2px solid var(--caramel);outline-offset:2px}
-button.primary{width:100%;margin-top:16px;border:0;font-weight:700;color:#2a170b;background:linear-gradient(135deg,#f0c58f,var(--caramel))}
-.row{display:flex;gap:10px;margin-top:10px}.row button{flex:1}
-.err{color:var(--rust);font-size:.88rem;min-height:1.3em;margin-top:8px}
-.otp{display:flex;gap:12px;justify-content:center;margin:10px 0 4px}
-.otp input{width:62px;height:70px;text-align:center;font-size:1.9rem;font-family:var(--mono);border-radius:16px;border:1px solid var(--line);
-  background:rgba(26,17,12,.7);color:var(--foam);outline:none;transition:border-color .2s,box-shadow .2s}
-.otp.shake{animation:shake .35s}
-@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
-.timer{display:flex;justify-content:space-between;font-size:.85rem;color:var(--muted);margin-top:14px}
-.bar{height:5px;border-radius:5px;background:rgba(244,231,212,.1);overflow:hidden;margin-top:6px}
-.bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--sage),var(--caramel));transition:width 1s linear}
-.bad{color:var(--rust)}.good{color:var(--sage)}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;padding-top:24px}
-@media(max-width:820px){.grid{grid-template-columns:1fr}.card{padding:22px}}
+body{
+  margin:0;
+  min-height:100vh;
+  padding:20px;
+  font-family:Segoe UI,system-ui,sans-serif;
+  color:var(--crema);
+  background:radial-gradient(circle at top right,#543522,var(--espresso) 65%);
+}
+.wrap{max-width:1000px;margin:auto}
+nav{
+  display:flex;justify-content:space-between;
+  align-items:center;padding:20px 0;
+}
+.brand{font-family:Georgia,serif;font-size:26px;color:var(--foam)}
+.links,.hours{color:var(--muted)}
+.screen{display:none}
+.screen.active{display:block;animation:fade .3s}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1}}
+.split{
+  display:grid;grid-template-columns:1fr 1fr;
+  gap:35px;align-items:center;padding:55px 0;
+}
+.hero h1{
+  font-family:Georgia,serif;font-weight:400;
+  font-size:clamp(35px,5vw,60px);
+  line-height:1.1;color:var(--foam)
+}
+.hero p{color:var(--muted);line-height:1.8}
+.card{
+  background:rgba(255,255,255,.06);
+  border:1px solid var(--line);
+  border-radius:22px;padding:28px;
+  box-shadow:0 20px 50px #0005;
+}
+.card h2{font-family:Georgia,serif;font-weight:400}
+.sub{color:var(--muted);font-size:14px;margin-bottom:22px}
+label{display:block;color:var(--muted);margin-bottom:7px;font-size:13px}
+input[type=email]{
+  width:100%;padding:14px;border-radius:12px;
+  background:#241810;border:1px solid var(--line);
+  color:white;font-size:16px;outline:none;
+}
+input:focus{border-color:var(--caramel)}
+button{
+  cursor:pointer;padding:12px 16px;
+  border-radius:12px;border:1px solid var(--line);
+  background:transparent;color:var(--crema);
+  font-size:14px;
+}
+button.primary{
+  width:100%;margin-top:16px;
+  background:linear-gradient(135deg,#f0c58f,var(--caramel));
+  color:#29180c;border:0;font-weight:700;
+}
+.row{display:flex;gap:10px;margin-top:10px}
+.row button{flex:1}
+.err{color:var(--rust);font-size:13px;margin-top:8px;min-height:20px}
+.otp{display:flex;gap:10px;justify-content:center;margin:25px 0}
+.otp input{
+  width:60px;height:65px;text-align:center;
+  font-size:25px;border-radius:12px;
+  background:#241810;color:white;
+  border:1px solid var(--line);outline:none;
+}
+.timer{display:flex;justify-content:space-between;color:var(--muted);font-size:13px}
+.bar{height:5px;background:#ffffff20;margin-top:8px;border-radius:5px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--sage);width:100%}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:30px 0}
 .dash{text-align:center}
-.check{width:64px;height:64px;border-radius:50%;margin:0 auto 14px;display:grid;place-items:center;font-size:1.9rem;color:#2a170b;
-  background:linear-gradient(135deg,#f0c58f,var(--caramel));animation:pop .5s cubic-bezier(.2,1.4,.4,1)}
-@keyframes pop{from{transform:scale(.4);opacity:0}}
-.kv{display:grid;grid-template-columns:auto 1fr;gap:8px 18px;text-align:left;max-width:380px;margin:18px auto;font-size:.95rem;word-break:break-all}
-.kv span:nth-child(odd){color:var(--muted)}
-table{width:100%;border-collapse:collapse;font-size:.92rem}
-th,td{text-align:left;padding:11px 6px;border-bottom:1px solid var(--line)}
-th{color:var(--muted);font-weight:600;font-size:.82rem}
-.st{display:inline-flex;align-items:center;gap:7px;font-weight:600}
-.st::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
-.warn{margin-top:16px;padding:12px 14px;border-radius:12px;background:rgba(240,138,115,.12);border:1px solid rgba(240,138,115,.45);color:#ffc4b6;font-weight:600;font-size:.9rem}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.check{
+  width:65px;height:65px;border-radius:50%;
+  background:var(--sage);color:#142014;
+  display:grid;place-items:center;font-size:30px;margin:auto;
+}
+.kv{
+  display:grid;grid-template-columns:auto 1fr;
+  text-align:left;gap:12px;margin:25px 0;
+  font-size:13px;word-break:break-all;
+}
+.kv span{color:var(--muted)}
+.good{color:var(--sage)}
+.bad{color:var(--rust)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:12px 5px;text-align:left;border-bottom:1px solid var(--line)}
+th{color:var(--muted)}
+.warn{
+  padding:12px;margin-top:18px;
+  background:#f08a7318;color:#ffc4b6;
+  border:1px solid #f08a7360;border-radius:10px;font-size:13px
+}
+.idbox{
+  background:#0003;border:1px solid var(--line);
+  padding:12px;border-radius:10px;margin:15px 0;
+  overflow-wrap:anywhere;font-family:monospace;font-size:12px;
+}
+@media(max-width:750px){
+  .split,.grid{grid-template-columns:1fr}
+  .links{display:none}
+  .card{padding:20px}
+}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <nav>
-    <div class="brand">
-      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h12v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M16 10h2a2.5 2.5 0 0 1 0 5h-2"/></svg>
-      Ember Café
-    </div>
-    <div class="links"><span>Menu</span><span>Our story</span><span>Visit us</span></div>
-    <div class="hours">Open daily, 7 am to 9 pm</div>
-  </nav>
 
-  <!-- Screen A: Login -->
-  <section id="login" class="screen active">
-    <div class="split">
-      <div class="hero">
-        <svg class="cup" viewBox="0 0 210 190" aria-hidden="true">
-          <g class="steam"><path d="M80 60c-10-14 10-22 0-38"/><path d="M105 62c-10-14 10-22 0-38"/><path d="M130 60c-10-14 10-22 0-38"/></g>
-          <path d="M50 80h110v50a45 45 0 0 1-45 45h-20a45 45 0 0 1-45-45z" fill="#f4e7d4"/>
-          <path d="M160 92h12a22 22 0 0 1 0 44h-16" fill="none" stroke="#f4e7d4" stroke-width="10" stroke-linecap="round"/>
-          <ellipse cx="105" cy="82" rx="55" ry="9" fill="#8a5a36"/>
-          <ellipse cx="105" cy="178" rx="75" ry="8" fill="#000" opacity=".25"/>
-        </svg>
-        <h1>Slow mornings, strong coffee.</h1>
-        <p>Sign in with your email to see your rewards, saved orders and tonight’s table.</p>
-      </div>
-      <div class="card">
-        <h2>Welcome back</h2>
-        <p class="sub">Enter your email and we’ll send you a 4-digit code.</p>
-        <label for="email">Email address</label>
-        <input id="email" type="email" placeholder="you@example.com" autocomplete="off">
-        <div class="err" id="emailErr" role="alert"></div>
-        <button class="primary" id="sendBtn">Send OTP</button>
-      </div>
-    </div>
-  </section>
+<nav>
+  <div class="brand">☕ Ember Café</div>
+  <div class="links">Menu &nbsp; Our Story &nbsp; Visit Us</div>
+  <div class="hours">Open daily, 7 am to 9 pm</div>
+</nav>
 
-  <!-- Screen B: Verify -->
-  <section id="verify" class="screen">
-    <div class="split" style="grid-template-columns:1fr;max-width:480px;margin:0 auto">
-      <div class="card">
-        <h2>Check your email</h2>
-        <p class="sub">Enter the 4-digit code we sent to <b id="vEmail"></b>.</p>
-        <div class="otp" id="otpBoxes">
-          <input inputmode="numeric" maxlength="1" aria-label="Digit 1">
-          <input inputmode="numeric" maxlength="1" aria-label="Digit 2">
-          <input inputmode="numeric" maxlength="1" aria-label="Digit 3">
-          <input inputmode="numeric" maxlength="1" aria-label="Digit 4">
-        </div>
-        <div class="err" id="otpErr" role="alert"></div>
-        <div class="timer"><span>Code expires in <b id="left">--</b></span><span id="expState"></span></div>
-        <div class="bar"><i id="barFill"></i></div>
-        <button class="primary" id="verifyBtn">Verify OTP</button>
-        <div class="row"><button id="resendBtn">Resend OTP</button><button id="backBtn">Change email</button></div>
-      </div>
+<!-- LOGIN -->
+<section id="login" class="screen active">
+  <div class="split">
+    <div class="hero">
+      <h1>Slow mornings, strong coffee.</h1>
+      <p>Sign in with your email to see your rewards, saved orders and tonight's table.</p>
     </div>
-  </section>
 
-  <!-- Screen C + D: Dashboard and security analysis -->
-  <section id="dash" class="screen">
-    <div class="grid">
-      <div class="card dash">
-        <div class="check" aria-hidden="true">✓</div>
-        <h2>Login successful</h2>
-        <p class="sub">Welcome in. Your table is ready.</p>
-        <div class="kv">
-          <span>Logged in as</span><b id="dEmail"></b>
-          <span>Auth status</span><b class="good">Authenticated (demo)</b>
-        </div>
-        <button id="logoutBtn" style="min-width:160px">Log out</button>
+    <div class="card">
+      <h2>Welcome back</h2>
+      <p class="sub">Enter your email and we'll send you a 4-digit code.</p>
+
+      <label>Email address</label>
+      <input id="email" type="email" placeholder="you@example.com" autocomplete="off">
+
+      <div class="err" id="emailErr"></div>
+      <button class="primary" id="sendBtn">Send OTP</button>
+    </div>
+  </div>
+</section>
+
+<!-- VERIFY -->
+<section id="verify" class="screen">
+  <div class="split" style="grid-template-columns:1fr;max-width:480px;margin:auto">
+    <div class="card">
+      <h2>Check your email</h2>
+      <p class="sub">Enter the 4-digit code for <b id="vEmail"></b>.</p>
+
+      <label>OTP Session ID</label>
+      <div class="idbox" id="vSession"></div>
+
+      <div class="otp" id="otpBoxes">
+        <input inputmode="numeric" maxlength="1" aria-label="Digit 1">
+        <input inputmode="numeric" maxlength="1" aria-label="Digit 2">
+        <input inputmode="numeric" maxlength="1" aria-label="Digit 3">
+        <input inputmode="numeric" maxlength="1" aria-label="Digit 4">
       </div>
-      <div class="card">
-        <h2>Security analysis</h2>
-        <table>
-          <thead><tr><th>Security control</th><th>Status</th></tr></thead>
-          <tbody>
-            <tr><td>OTP rate limiting</td><td><span class="st bad">Missing</span></td></tr>
-            <tr><td>Maximum attempts</td><td><span class="st bad">Missing</span></td></tr>
-            <tr><td>Account lockout</td><td><span class="st bad">Disabled</span></td></tr>
-            <tr><td>CAPTCHA</td><td><span class="st bad">Missing</span></td></tr>
-            <tr><td>OTP expiration</td><td><span class="st good">Enabled</span></td></tr>
-            <tr><td>OTP reuse prevention</td><td><span class="st good">Implemented</span></td></tr>
-          </tbody>
-        </table>
-        <div class="warn">VULNERABLE LAB: OTP verification has no attempt restrictions.</div>
+
+      <div class="err" id="otpErr"></div>
+
+      <div class="timer">
+        <span>Expires in <b id="left">--</b></span>
+        <span id="expState"></span>
+      </div>
+
+      <div class="bar"><i id="barFill"></i></div>
+
+      <button class="primary" id="verifyBtn">Verify OTP</button>
+
+      <div class="row">
+        <button id="resendBtn">Resend OTP</button>
+        <button id="backBtn">Change Email</button>
       </div>
     </div>
-  </section>
+  </div>
+</section>
+
+<!-- DASHBOARD -->
+<section id="dash" class="screen">
+  <div class="grid">
+    <div class="card dash">
+      <div class="check">✓</div>
+      <h2>Login successful</h2>
+      <p class="sub">Welcome in. Your table is ready.</p>
+
+      <div class="kv">
+        <span>Email</span><b id="dEmail"></b>
+        <span>Session ID</span><b id="dSession"></b>
+        <span>Status</span><b class="good">Authenticated (demo)</b>
+      </div>
+
+      <button id="logoutBtn">Log out</button>
+    </div>
+
+    <div class="card">
+      <h2>Security analysis</h2>
+      <table>
+        <thead><tr><th>Security control</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>OTP rate limiting</td><td class="bad">Missing</td></tr>
+          <tr><td>Maximum attempts</td><td class="bad">Missing</td></tr>
+          <tr><td>Account lockout</td><td class="bad">Disabled</td></tr>
+          <tr><td>CAPTCHA</td><td class="bad">Missing</td></tr>
+          <tr><td>OTP expiration</td><td class="good">Enabled</td></tr>
+          <tr><td>OTP reuse prevention</td><td class="good">Enabled</td></tr>
+        </tbody>
+      </table>
+      <div class="warn">Educational lab: OTP verification has no attempt restrictions.</div>
+    </div>
+  </div>
+</section>
+
 </div>
 
 <script>
-/* Local educational lab: everything runs in the browser, no network requests. */
 const OTP_TTL_SECONDS = 120;
-const session = { email:null, otp:null, expiresAt:0, used:false };
+
+const session = {
+  email: null,
+  id: null,
+  otp: null,
+  expiresAt: 0,
+  used: false
+};
+
 let tick = null;
+
 const $ = id => document.getElementById(id);
 const boxes = [...document.querySelectorAll('#otpBoxes input')];
 
-function show(id){ document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id)); }
-
-/* OTP GENERATION happens here (client-side, insecure by design).
-   Every call returns a fresh random code, never equal to the previous one. */
-function generateOtp(){
-  let code;
-  do {
-    const n = crypto.getRandomValues(new Uint32Array(1))[0] % 10000;
-    code = String(n).padStart(4,'0');
-  } while (code === session.otp);
-  return code;
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s =>
+    s.classList.toggle('active', s.id === id)
+  );
 }
 
-function issueOtp(){
+// Generate a new unique session ID
+function generateSessionId() {
+  return 'sess_' + crypto.randomUUID();
+}
+
+// Generate a fresh 4-digit OTP
+function generateOtp() {
+  const values = new Uint32Array(1);
+  crypto.getRandomValues(values);
+  return String(values[0] % 10000).padStart(4, '0');
+}
+
+// Issue OTP without changing session ID
+function issueOtp() {
   session.otp = generateOtp();
   session.expiresAt = Date.now() + OTP_TTL_SECONDS * 1000;
   session.used = false;
-  // The OTP is not shown on the page. For the lab, read it from the browser console (F12).
-  console.log('[AuthLab] OTP for ' + session.email + ': ' + session.otp);
-  startTimer();
+
+  console.log('[AuthLab] Session ID:', session.id);
+  console.log('[AuthLab] OTP:', session.otp);
+
   boxes.forEach(b => b.value = '');
   $('otpErr').textContent = '';
+
+  startTimer();
 }
 
-function startTimer(){
+// Timer
+function startTimer() {
   clearInterval(tick);
-  const update = () => {
-    const s = Math.max(0, Math.ceil((session.expiresAt - Date.now()) / 1000));
-    $('left').textContent = Math.floor(s/60) + ':' + String(s%60).padStart(2,'0');
-    $('barFill').style.width = (100 * s / OTP_TTL_SECONDS) + '%';
-    $('expState').textContent = s === 0 ? 'Expired. Resend a new code.' : '';
-    $('expState').className = s === 0 ? 'bad' : '';
-    if (s === 0) clearInterval(tick);
-  };
+
+  function update() {
+    const remaining = Math.max(
+      0,
+      Math.ceil((session.expiresAt - Date.now()) / 1000)
+    );
+
+    $('left').textContent =
+      Math.floor(remaining / 60) + ':' +
+      String(remaining % 60).padStart(2, '0');
+
+    $('barFill').style.width =
+      (100 * remaining / OTP_TTL_SECONDS) + '%';
+
+    $('expState').textContent =
+      remaining === 0 ? 'Expired' : '';
+
+    if (remaining === 0) clearInterval(tick);
+  }
+
   update();
   tick = setInterval(update, 1000);
 }
 
-function sendOtp(){
+// New email submission = new session ID
+function sendOtp() {
   const email = $('email').value.trim();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)){
-    $('emailErr').textContent = 'Enter a valid email address, like name@example.com.'; return;
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+    $('emailErr').textContent = 'Enter a valid email address.';
+    return;
   }
-  $('emailErr').textContent = '';
+
+  clearInterval(tick);
+
+  // Every submission creates a fresh session
+  session.id = generateSessionId();
   session.email = email;
+
+  $('emailErr').textContent = '';
   $('vEmail').textContent = email;
+  $('vSession').textContent = session.id;
+
   issueOtp();
   show('verify');
   boxes[0].focus();
 }
 
-/* OTP VERIFICATION happens here (client-side).
-   VULNERABLE BY DESIGN: no attempt counter, no delay, no lockout, no CAPTCHA.
-   A wrong guess only shows an error; the next guess is accepted immediately. */
-function verifyOtp(){
+// OTP verification
+function verifyOtp() {
   const entered = boxes.map(b => b.value).join('');
-  if (entered.length < 4) return fail('Enter all 4 digits of the code.');
-  if (Date.now() > session.expiresAt) return fail('This code has expired. Select Resend OTP to get a new one.');
-  if (session.used) return fail('This code was already used. Select Resend OTP to get a new one.');
-  if (entered !== session.otp) return fail('Incorrect code. Check your email and try again.');
+
+  if (entered.length !== 4) {
+    return fail('Enter all 4 digits.');
+  }
+
+  if (Date.now() > session.expiresAt) {
+    return fail('OTP expired. Request a new OTP.');
+  }
+
+  if (session.used) {
+    return fail('OTP already used.');
+  }
+
+  if (entered !== session.otp) {
+    return fail('Incorrect OTP. Try again.');
+  }
+
   session.used = true;
   clearInterval(tick);
+
   $('dEmail').textContent = session.email;
+  $('dSession').textContent = session.id;
+
   show('dash');
 }
 
-function fail(msg){
-  $('otpErr').textContent = msg;
-  const el = $('otpBoxes'); el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
+function fail(message) {
+  $('otpErr').textContent = message;
   boxes.forEach(b => b.value = '');
   boxes[0].focus();
 }
 
+// OTP input controls
 boxes.forEach((box, i) => {
   box.addEventListener('input', () => {
-    box.value = box.value.replace(/\D/g,'').slice(-1);
-    if (box.value && i < 3) boxes[i+1].focus();
+    box.value = box.value.replace(/\D/g, '').slice(-1);
+
+    if (box.value && i < 3) boxes[i + 1].focus();
   });
+
   box.addEventListener('keydown', e => {
-    if (e.key === 'Backspace' && !box.value && i > 0){ boxes[i-1].focus(); boxes[i-1].value = ''; }
-    if (e.key === 'ArrowLeft' && i > 0) boxes[i-1].focus();
-    if (e.key === 'ArrowRight' && i < 3) boxes[i+1].focus();
+    if (e.key === 'Backspace' && !box.value && i > 0) {
+      boxes[i - 1].focus();
+    }
+
     if (e.key === 'Enter') verifyOtp();
   });
+
   box.addEventListener('paste', e => {
     e.preventDefault();
-    const d = (e.clipboardData.getData('text') || '').replace(/\D/g,'').slice(0,4);
-    d.split('').forEach((c, k) => boxes[k].value = c);
-    boxes[Math.min(d.length, 3)].focus();
+
+    const digits = (e.clipboardData.getData('text') || '')
+      .replace(/\D/g, '').slice(0, 4);
+
+    digits.split('').forEach((digit, index) => {
+      boxes[index].value = digit;
+    });
+
+    boxes[Math.min(digits.length, 3)].focus();
   });
-  box.addEventListener('focus', () => box.select());
 });
 
+// Events
 $('sendBtn').addEventListener('click', sendOtp);
-$('email').addEventListener('keydown', e => { if (e.key === 'Enter') sendOtp(); });
+
+$('email').addEventListener('keydown', e => {
+  if (e.key === 'Enter') sendOtp();
+});
+
 $('verifyBtn').addEventListener('click', verifyOtp);
-$('resendBtn').addEventListener('click', () => { issueOtp(); boxes[0].focus(); });
-$('backBtn').addEventListener('click', () => { clearInterval(tick); show('login'); $('email').focus(); });
+
+// Resend: same session, new OTP
+$('resendBtn').addEventListener('click', () => {
+  if (!session.id) return;
+
+  issueOtp();
+  boxes[0].focus();
+});
+
+// Change email: next submission generates fresh session
+$('backBtn').addEventListener('click', () => {
+  clearInterval(tick);
+  show('login');
+  $('email').focus();
+});
+
+// Logout: clear current session
 $('logoutBtn').addEventListener('click', () => {
-  Object.assign(session, { email:null, otp:null, expiresAt:0, used:false });
-  $('email').value = ''; boxes.forEach(b => b.value = ''); show('login');
+  clearInterval(tick);
+
+  Object.assign(session, {
+    email: null,
+    id: null,
+    otp: null,
+    expiresAt: 0,
+    used: false
+  });
+
+  $('email').value = '';
+  boxes.forEach(b => b.value = '');
+
+  $('vSession').textContent = '';
+  $('emailErr').textContent = '';
+  $('otpErr').textContent = '';
+
+  show('login');
 });
 </script>
 </body>
