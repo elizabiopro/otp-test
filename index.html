@@ -224,17 +224,18 @@ th{color:var(--muted)}
 
 <script>
 const OTP_TTL_SECONDS = 120;
+const STORAGE_KEY = 'authlab_otp_session';
 
 const session = {
   email: null,
   id: null,
   otp: null,
   expiresAt: 0,
-  used: false
+  used: false,
+  authenticated: false
 };
 
 let tick = null;
-
 const $ = id => document.getElementById(id);
 const boxes = [...document.querySelectorAll('#otpBoxes input')];
 
@@ -244,53 +245,61 @@ function show(id) {
   );
 }
 
-// Generate a new unique session ID
 function generateSessionId() {
   return 'sess_' + crypto.randomUUID();
 }
 
-// Generate a fresh 4-digit OTP
 function generateOtp() {
   const values = new Uint32Array(1);
   crypto.getRandomValues(values);
   return String(values[0] % 10000).padStart(4, '0');
 }
 
-// Issue OTP without changing session ID
+function saveSession() {
+  sessionStorage.setItem(STORAGE_KEY, JSON.stringify(session));
+}
+
+function clearSavedSession() {
+  sessionStorage.removeItem(STORAGE_KEY);
+}
+
+function updateUrl(sessionId) {
+  const url = new URL(window.location.href);
+  url.searchParams.set('session_id', sessionId);
+  history.pushState({ sessionId }, '', url);
+}
+
+function clearSessionUrl() {
+  const url = new URL(window.location.href);
+  url.searchParams.delete('session_id');
+  history.pushState({}, '', url);
+}
+
 function issueOtp() {
   session.otp = generateOtp();
   session.expiresAt = Date.now() + OTP_TTL_SECONDS * 1000;
   session.used = false;
+  session.authenticated = false;
 
+  // Educational local demo: OTP is available in the browser console.
   console.log('[AuthLab] Session ID:', session.id);
   console.log('[AuthLab] OTP:', session.otp);
 
   boxes.forEach(b => b.value = '');
   $('otpErr').textContent = '';
-
+  saveSession();
   startTimer();
 }
 
-// Timer
 function startTimer() {
   clearInterval(tick);
 
   function update() {
-    const remaining = Math.max(
-      0,
-      Math.ceil((session.expiresAt - Date.now()) / 1000)
-    );
-
-    $('left').textContent =
-      Math.floor(remaining / 60) + ':' +
-      String(remaining % 60).padStart(2, '0');
-
-    $('barFill').style.width =
-      (100 * remaining / OTP_TTL_SECONDS) + '%';
-
-    $('expState').textContent =
-      remaining === 0 ? 'Expired' : '';
-
+    const remaining = Math.max(0, Math.ceil((session.expiresAt - Date.now()) / 1000));
+    $('left').textContent = Math.floor(remaining / 60) + ':' + String(remaining % 60).padStart(2, '0');
+    $('barFill').style.width = (100 * remaining / OTP_TTL_SECONDS) + '%';
+    $('expState').textContent = remaining === 0 ? 'Expired' : '';
+    $('expState').className = remaining === 0 ? 'bad' : '';
     if (remaining === 0) clearInterval(tick);
   }
 
@@ -298,7 +307,7 @@ function startTimer() {
   tick = setInterval(update, 1000);
 }
 
-// New email submission = new session ID
+// Each Send OTP submission creates a fresh ID and puts it in the URL.
 function sendOtp() {
   const email = $('email').value.trim();
 
@@ -308,46 +317,36 @@ function sendOtp() {
   }
 
   clearInterval(tick);
-
-  // Every submission creates a fresh session
   session.id = generateSessionId();
   session.email = email;
+  session.used = false;
+  session.authenticated = false;
 
   $('emailErr').textContent = '';
   $('vEmail').textContent = email;
   $('vSession').textContent = session.id;
 
   issueOtp();
+  updateUrl(session.id);
   show('verify');
   boxes[0].focus();
 }
 
-// OTP verification
 function verifyOtp() {
   const entered = boxes.map(b => b.value).join('');
 
-  if (entered.length !== 4) {
-    return fail('Enter all 4 digits.');
-  }
-
-  if (Date.now() > session.expiresAt) {
-    return fail('OTP expired. Request a new OTP.');
-  }
-
-  if (session.used) {
-    return fail('OTP already used.');
-  }
-
-  if (entered !== session.otp) {
-    return fail('Incorrect OTP. Try again.');
-  }
+  if (entered.length !== 4) return fail('Enter all 4 digits.');
+  if (Date.now() > session.expiresAt) return fail('OTP expired. Request a new OTP.');
+  if (session.used) return fail('OTP already used.');
+  if (entered !== session.otp) return fail('Incorrect OTP. Try again.');
 
   session.used = true;
+  session.authenticated = true;
   clearInterval(tick);
+  saveSession();
 
   $('dEmail').textContent = session.email;
   $('dSession').textContent = session.id;
-
   show('dash');
 }
 
@@ -357,81 +356,101 @@ function fail(message) {
   boxes[0].focus();
 }
 
-// OTP input controls
 boxes.forEach((box, i) => {
   box.addEventListener('input', () => {
     box.value = box.value.replace(/\D/g, '').slice(-1);
-
     if (box.value && i < 3) boxes[i + 1].focus();
   });
 
   box.addEventListener('keydown', e => {
-    if (e.key === 'Backspace' && !box.value && i > 0) {
-      boxes[i - 1].focus();
-    }
-
+    if (e.key === 'Backspace' && !box.value && i > 0) boxes[i - 1].focus();
+    if (e.key === 'ArrowLeft' && i > 0) boxes[i - 1].focus();
+    if (e.key === 'ArrowRight' && i < 3) boxes[i + 1].focus();
     if (e.key === 'Enter') verifyOtp();
   });
 
   box.addEventListener('paste', e => {
     e.preventDefault();
-
-    const digits = (e.clipboardData.getData('text') || '')
-      .replace(/\D/g, '').slice(0, 4);
-
-    digits.split('').forEach((digit, index) => {
-      boxes[index].value = digit;
-    });
-
+    const digits = (e.clipboardData.getData('text') || '').replace(/\D/g, '').slice(0, 4);
+    digits.split('').forEach((digit, index) => boxes[index].value = digit);
     boxes[Math.min(digits.length, 3)].focus();
   });
 });
 
-// Events
 $('sendBtn').addEventListener('click', sendOtp);
-
-$('email').addEventListener('keydown', e => {
-  if (e.key === 'Enter') sendOtp();
-});
-
+$('email').addEventListener('keydown', e => { if (e.key === 'Enter') sendOtp(); });
 $('verifyBtn').addEventListener('click', verifyOtp);
 
-// Resend: same session, new OTP
+// Resend keeps the same URL/session ID but issues a fresh OTP.
 $('resendBtn').addEventListener('click', () => {
   if (!session.id) return;
-
   issueOtp();
   boxes[0].focus();
 });
 
-// Change email: next submission generates fresh session
+// Return to login. The next submission will create a new session ID.
 $('backBtn').addEventListener('click', () => {
   clearInterval(tick);
+  clearSavedSession();
+  clearSessionUrl();
+  Object.assign(session, { email: null, id: null, otp: null, expiresAt: 0, used: false, authenticated: false });
+  boxes.forEach(b => b.value = '');
+  $('email').value = '';
   show('login');
   $('email').focus();
 });
 
-// Logout: clear current session
 $('logoutBtn').addEventListener('click', () => {
   clearInterval(tick);
-
-  Object.assign(session, {
-    email: null,
-    id: null,
-    otp: null,
-    expiresAt: 0,
-    used: false
-  });
-
+  clearSavedSession();
+  clearSessionUrl();
+  Object.assign(session, { email: null, id: null, otp: null, expiresAt: 0, used: false, authenticated: false });
   $('email').value = '';
   boxes.forEach(b => b.value = '');
-
   $('vSession').textContent = '';
   $('emailErr').textContent = '';
   $('otpErr').textContent = '';
-
   show('login');
 });
+
+function restoreFromUrl() {
+  const url = new URL(window.location.href);
+  const urlSessionId = url.searchParams.get('session_id');
+  const saved = sessionStorage.getItem(STORAGE_KEY);
+
+  if (!urlSessionId || !saved) {
+    show('login');
+    return;
+  }
+
+  try {
+    const stored = JSON.parse(saved);
+    if (!stored || stored.id !== urlSessionId || !stored.email || !stored.otp) {
+      throw new Error('Session mismatch');
+    }
+
+    Object.assign(session, stored);
+    $('vEmail').textContent = session.email;
+    $('vSession').textContent = session.id;
+
+    if (session.authenticated) {
+      $('dEmail').textContent = session.email;
+      $('dSession').textContent = session.id;
+      show('dash');
+    } else {
+      show('verify');
+      startTimer();
+    }
+  } catch (e) {
+    clearSavedSession();
+    show('login');
+    $('emailErr').textContent = 'Session is invalid. Please submit your email again.';
+  }
+}
+
+// Back/forward navigation restores the session represented by the URL.
+window.addEventListener('popstate', restoreFromUrl);
+restoreFromUrl();
 </script>
 </body>
 </html>
